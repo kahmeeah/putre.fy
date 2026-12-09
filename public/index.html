@@ -3,25 +3,1541 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>peaches</title>
+    <title>putre.fy</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: Verdana, Geneva, sans-serif;
+      }
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #ffffff;
+        font-family: Verdana, Geneva, sans-serif;
+        font-size: 11px;
+        color: #000000;
+      }
+      canvas {
+        display: block;
+      }
+
+      /* Intro Gate Modal */
+/* Translucent Intro Overlay */
+      #intro-gate {
+        position: fixed;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.55);
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        user-select: none;
+      }
+      #intro-prompt {
+        font-size: 11px;
+        color: #000000;
+        letter-spacing: 0.3px;
+        text-transform: lowercase;
+      }
+      #intro-card {
+        width: min(320px, calc(100vw - 32px));
+        background: #ffffff;
+        color: #000000;
+        border: 1px solid #000000;
+        padding: 22px 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-align: center;
+      }
+      #intro-title {
+        font-size: 32px;
+        font-weight: bold;
+        letter-spacing: 0.4px;
+        margin: 0;
+      }
+      #intro-latin {
+        font-size: 11px;
+        font-style: italic;
+        margin: 0 0 10px 0;
+      }
+      #enter-btn {
+        background: none;
+        color: #000000;
+        /* border: 1px solid #000000; */
+                text-decoration: underline dashed 1px #000;
+        border: none;
+        font-family: Verdana, Geneva, sans-serif;
+        font-size: 11px;
+        padding: 4px 16px;
+        cursor: pointer;
+        text-transform: lowercase;
+        margin-top: -13px;
+      }
+      #enter-btn:hover {
+        /* background: #000000; */
+        text-decoration: none;
+
+        /* color: #ffffff; */
+      }
+
+      /* Full-width horizontal menu bars */
+      .menu-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        width: 100%;
+        background: #ffffff;
+        color: #000000;
+        font-family: Verdana, Geneva, sans-serif;
+        font-size: 11px;
+        line-height: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 5px 12px;
+        z-index: 20;
+        user-select: none;
+      }
+      #top-bar {
+        top: 0;
+        border-bottom: 1px solid #000000;
+      }
+      #bottom-bar {
+        bottom: 0;
+        border-top: 1px solid #000000;
+      }
+      .bar-group {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .bar-btn {
+        background: #ffffff;
+        color: #000000;
+        /* border: 1px solid #000000; */
+        border: none;
+        font-family: Verdana, Geneva, sans-serif;
+        font-size: 11px;
+        padding: 2px 7px;
+        cursor: pointer;
+        text-transform: lowercase;
+      }
+      .bar-btn:hover {
+        /* background: #000000;
+        color: #ffffff; */
+        text-decoration: underline dotted 2px #000;
+      }
+      .bar-btn.active {
+        background: #000000;
+        color: #ffffff;
+      }
+      .stat-item {
+        white-space: nowrap;
+      }
+      .stat-sep {
+        opacity: 0.35;
+      }
+
+      /* Info Popup Modal */
+      #info-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.2);
+        z-index: 40;
+        align-items: center;
+        justify-content: center;
+      }
+      #info-modal.open {
+        display: flex;
+      }
+      #info-card {
+        width: min(440px, calc(100vw - 32px));
+        background: #ffffff;
+        color: #000000;
+        border: 1px solid #000000;
+        padding: 14px 16px;
+        font-family: Verdana, Geneva, sans-serif;
+        font-size: 11px;
+        line-height: 1.55;
+          padding-bottom: 36px;
+      }
+      #info-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        /* border-bottom: 1px solid #000000; */
+        /* padding-bottom: 6px; */
+        margin-bottom: 10px;
+        font-weight: bold;
+      }
+
+      /* Floating offering prompt anchored to clicked dark spot */
+      #offering-form {
+        display: none;
+        position: fixed;
+        z-index: 30;
+        align-items: center;
+        gap: 4px;
+        background: #ffffff;
+        color: #000000;
+        padding: 3px 6px;
+        border: 1px solid #000000;
+      }
+      #offering-input {
+        font-family: Verdana, Geneva, sans-serif;
+        font-size: 11px;
+        width: 190px;
+        background: #ffffff;
+        border: none;
+        outline: none;
+        color: #000000;
+      }
+    </style>
 </head>
 <body>
 
-  <main>
-    <p>Status: <span id="status">Connecting...</span></p>
+  <video id="webrtc-cam" autoplay playsinline muted style="display:none;"></video>
 
-<ul>
-  <li>TVOC: <span id="tvoc-value">--</span></li>
-  <li>eCO2: <span id="eco2-value">--</span></li>
-  <li>Temp: <span id="temp-value">--</span></li>
-  <li>Humidity: <span id="rh-value">--</span></li>
-  <li>Pressure: <span id="press-value">--</span></li>
-  <li>Bio-Cell: <span id="bio-value">--</span></li>
-</ul>
+<!-- INTRO GATE MODAL (UNLOCKS AUDIO ON ENTER) -->
+<!-- TRANSLUCENT INTRO OVERLAY (UNLOCKS AUDIO ON CLICK ANYWHERE) -->
+<div id="intro-gate" role="button" tabindex="0" aria-label="click anywhere to begin">
+  <span id="intro-prompt">click anywhere to begin</span>
+</div>
 
-<script src="app.js"></script>
-  </main>
+<!-- TOP FULL-WIDTH MENU BAR -->
+<header id="top-bar" class="menu-bar">
+  <div class="bar-group">
+    <button id="info-btn" class="bar-btn" type="button">info</button>
+    <button id="audio-btn" class="bar-btn" type="button">audio: off</button>
+    <button id="traces-btn" class="bar-btn" type="button">traces: off</button>
+  </div>
+  <div class="bar-group">
+    <!-- <button id="fullscreen-btn" class="bar-btn" type="button">fullscreen</button> -->
+    <button id="hide-gui-btn" class="bar-btn" type="button">hide gui (esc to cancel)</button>
+  </div>
+</header>
 
+<!-- BOTTOM FULL-WIDTH MENU BAR -->
+<footer id="bottom-bar" class="menu-bar">
+  <div class="bar-group" id="sensor-stats">
+    <span class="stat-item" id="stat-ws">status: connecting</span>
+    <span class="stat-sep"></span>
+    <span class="stat-item" id="stat-tvoc">tvoc: -- ppb</span>
+    <span class="stat-item" id="stat-eco2">eco2: -- ppm</span>
+    <span class="stat-item" id="stat-temp">temp: -- °c</span>
+    <span class="stat-item" id="stat-rh">rh: -- %</span>
+    <span class="stat-item" id="stat-press">press: -- hpa</span>
+    <span class="stat-item" id="stat-bio">biocell: -- mv</span>
+  </div>
+  <div class="bar-group">
+    <span class="stat-item" id="elapsed-clock">time elapsed: 00:00:00:00</span>
+  </div>
+</footer>
+
+<!-- INFO MODAL -->
+<div id="info-modal" role="dialog" aria-modal="true">
+  <div id="info-card">
+    <div id="info-card-header">
+      <span></span>
+      <button id="info-close-btn" class="bar-btn" type="button">x</button>
+    </div>
+    <p style="margin: 0 0 8px 0;">
+      putre.fy is a live webstream + generative soundscape monitoring the decomposition of fruits overtime
+    </p>
+    <p style="margin: 0 0 8px 0;">
+      hover over dark spots in the feed until the + crosshair appears to leave <strong>traces</strong> in the decay. toggle traces on to view fragments of what others have left behind.
+    </p>
+    <p style="margin: 0;">
+    press <strong>esc</strong> anytime to restore hidden gui bars.
+    </p>
+  </div>
+</div>
+
+<!-- FLOATING OFFERING INPUT -->
+<form id="offering-form">
+  <input id="offering-input" type="text" maxlength="120" placeholder="take it to your grave..." autocomplete="off" />
+  <button type="submit" class="bar-btn">bury</button>
+  <button id="offering-cancel" type="button" class="bar-btn" title="Cancel (Esc)">×</button>
+</form>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/antiboredom/p5.riso@master/lib/p5.riso.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+<script>
+    let whiteLayer, frameBuffer, videoEl;
+
+    let socket = null;
+    let remoteSensorSocket = null;
+    let guiHidden = false;
+    let hasEntered = false;
+
+    // --- SELF-CONTAINED WEBRTC VIEWER STATE ---
+    const viewerId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    let peerConnection = null;
+    let pendingIceCandidates = [];
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    };
+
+    // 8 FPS step timer for traces (keeps UI & cursor at 60 FPS)
+    const TRACE_STEP_MS = 125; // 8 fps
+    let lastTraceStepMs = 0;
+
+    // --- 7-DAY ENTROPY CLOCK ---
+    const EXHIBITION_START_ISO = null;
+    const TOTAL_DECAY_HOURS = 168;
+
+    function getStartTimestamp() {
+      if (EXHIBITION_START_ISO) return new Date(EXHIBITION_START_ISO).getTime();
+      let saved = localStorage.getItem("peaches_start_ts");
+      if (!saved) {
+        saved = Date.now().toString();
+        localStorage.setItem("peaches_start_ts", saved);
+      }
+      return parseInt(saved, 10);
+    }
+
+    const startTimestamp = getStartTimestamp();
+    let timeOffsetHours = 0;
+
+    // Live sensor state
+    let wsStatus = "connecting";
+    let sensors = { tvoc: "--", eco2: "--", temp: "--", rh: "--", press: "--", bioMv: "--" };
+    let base = { tvoc: null, eco2: null, temp: null, rh: null, bioMv: null };
+
+    // Word Queues & Dark-Spot Constellation State
+    let starCounter = 0;
+    let activeStars = [];
+    const STAR_LIFESPAN_MS = 12500;
+    const METRONOME_MS = 1450;
+
+    // Dark-Spot Hover & Click Anchor State (tuned for bright scenes)
+    const DARKSPOT_THRESHOLD = 0.56;
+    let hoveredDarkSpot = null; // { nx, ny, darkness }
+    let selectedDarkSpot = null; // { nx, ny, darkness }
+    let pendingLocalAnchors = [];
+
+    // 1. Live burial queue: { word, mood, intensity, stepIndex, totalWords, anchor }
+    let burialQueue = [];
+    let burialModulating = false;
+
+    // 2. Traces archive & queue
+    let tracesMode = false;
+    let burialArchive = [
+      ["rots", "flesh", "all"],
+      ["sunlight", "sugar", "the", "remembers", "feel", "longer", "no", "can", "it"],
+      ["giving", "beginning", "softness", "the", "of", "just", "is", "way"]
+    ];
+    let poemQueue = [];
+    let lastArchiveIdx = -1;
+
+    // Tone.js instruments & FX
+    let audioReady = false;
+    let audioEnabled = false;
+    let padVoices = [], padGains = [];
+    let masterPadBus, bellVoice, filter, bitCrusher, delay, reverb, tapeVibrato, breathLfo, fft;
+
+    // Pure Native Web Audio Sine Bank
+    let rawCtx = null;
+    let nativeSineVoices = [];
+    let nativeSineMaster = null;
+
+    let sensorBaseline = {
+      filterHz: 2200,
+      padGain: 0.75,
+      vibratoDepth: 0.04
+    };
+
+    let musicState = {
+      elapsedLabel: "00:00:00:00",
+      entropyPct: 0,
+      bitDepth: 16,
+      reverbPct: 25,
+      dissonancePct: 10,
+      tempWarpCents: 0,
+      filterHz: 2200,
+      delayMs: 380,
+      lastNote: "--",
+      isDissonant: false,
+      textureLabel: "IDLE SINE (SENSOR)",
+      lastEvent: "WAITING FOR BIO-VOLTAGE..."
+    };
+
+    const SENSOR_SCALES = {
+      neutral:   ["F3", "C4", "G4", "A4", "C5", "E5", "G5"],
+      dissonant: ["F#3", "B3", "C#4", "F#4", "B4", "E5", "F5", "G#5"]
+    };
+
+    const PAD_BASE_NOTES = ["F2", "C3", "G3", "A3"];
+
+    // --- WEBRTC VIEWER LOGIC ---
+    function closePeerConnection() {
+      if (peerConnection) {
+        peerConnection.ontrack = null;
+        peerConnection.onicecandidate = null;
+        peerConnection.onconnectionstatechange = null;
+        peerConnection.close();
+        peerConnection = null;
+      }
+      pendingIceCandidates = [];
+    }
+
+    function requestWebRTCStream() {
+      if (!socket || socket.readyState !== WebSocket.OPEN) return;
+      closePeerConnection();
+      socket.send(JSON.stringify({ type: "viewer-join", viewerId }));
+    }
+
+    async function handleWebRTCOffer(msg) {
+      if (msg.targetId !== viewerId || !msg.sdp) return;
+      closePeerConnection();
+
+      peerConnection = new RTCPeerConnection(RTC_CONFIG);
+
+      peerConnection.ontrack = (event) => {
+        if (!videoEl) videoEl = document.getElementById("webrtc-cam");
+        if (event.streams && event.streams[0]) {
+          videoEl.srcObject = event.streams[0];
+        } else {
+          const stream = new MediaStream([event.track]);
+          videoEl.srcObject = stream;
+        }
+        videoEl.play().catch(() => {});
+      };
+
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate && socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({
+            type: "webrtc-ice",
+            viewerId,
+            candidate: event.candidate
+          }));
+        }
+      };
+
+      peerConnection.onconnectionstatechange = () => {
+        if (!peerConnection) return;
+        if (peerConnection.connectionState === "failed" || peerConnection.connectionState === "disconnected") {
+          setTimeout(requestWebRTCStream, 2000);
+        }
+      };
+
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+
+      while (pendingIceCandidates.length > 0) {
+        const cand = pendingIceCandidates.shift();
+        await peerConnection.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      }
+
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({
+          type: "webrtc-answer",
+          viewerId,
+          sdp: answer
+        }));
+      }
+    }
+
+    async function handleWebRTCIce(msg) {
+      if (msg.targetId !== viewerId || !msg.candidate) return;
+      if (peerConnection && peerConnection.remoteDescription) {
+        await peerConnection.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+      } else {
+        pendingIceCandidates.push(msg.candidate);
+      }
+    }
+
+    // --- AUDIO ENGINE (Tone.js + Pure Native Web Audio Sine Bank) ---
+    async function initToneEngine() {
+      await Tone.start();
+
+      const limiter = new Tone.Limiter(-4).toDestination();
+      fft = new Tone.FFT(64);
+      limiter.connect(fft);
+
+      reverb = new Tone.Reverb({ decay: 10.5, preDelay: 0.2, wet: 0.25 }).connect(limiter);
+      delay = new Tone.FeedbackDelay({ delayTime: 0.38, feedback: 0.3, wet: 0.38 }).connect(reverb);
+      bitCrusher = new Tone.BitCrusher(16).connect(delay);
+      tapeVibrato = new Tone.Vibrato({ frequency: 0.2, depth: 0.04 }).connect(bitCrusher);
+      filter = new Tone.Filter(2200, "lowpass").connect(tapeVibrato);
+
+      rawCtx = Tone.getContext().rawContext;
+      nativeSineMaster = rawCtx.createGain();
+      nativeSineMaster.gain.value = 1.0;
+      nativeSineMaster.connect(reverb.input.input || reverb.input);
+
+      const initialFreqs = [87.31, 130.81, 174.61, 261.63];
+      nativeSineVoices = initialFreqs.map((hz) => {
+        const osc = rawCtx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = hz;
+
+        const gain = rawCtx.createGain();
+        gain.gain.value = 0.0001;
+
+        osc.connect(gain);
+        gain.connect(nativeSineMaster);
+        osc.start();
+        return { osc, gain };
+      });
+
+      masterPadBus = new Tone.Gain(0.75).connect(filter);
+      breathLfo = new Tone.LFO({ frequency: 0.14, min: 0.45, max: 1.0 }).start();
+      breathLfo.connect(masterPadBus.gain);
+
+      PAD_BASE_NOTES.forEach((note, idx) => {
+        const gain = new Tone.Gain(0.055).connect(masterPadBus);
+        const osc = new Tone.Oscillator({
+          frequency: Tone.Frequency(note).toFrequency(),
+          type: idx === 0 ? "triangle" : "sine"
+        }).connect(gain);
+        osc.start();
+        padVoices.push(osc);
+        padGains.push(gain);
+      });
+
+      bellVoice = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.18, decay: 1.4, sustain: 0.12, release: 3.2 },
+        volume: -13
+      }).connect(filter);
+
+      audioReady = true;
+      updateTimeEntropy();
+    }
+
+    async function setAudioState(enable) {
+      if (enable && !audioReady) {
+        await initToneEngine();
+      }
+      audioEnabled = enable;
+      const btn = document.getElementById("audio-btn");
+      if (audioEnabled) {
+        if (Tone.context.state !== "running") {
+          await Tone.context.resume();
+        }
+        Tone.Destination.mute = false;
+        btn.textContent = "audio: on";
+        btn.classList.add("active");
+      } else {
+        Tone.Destination.mute = true;
+        btn.textContent = "audio: off";
+        btn.classList.remove("active");
+      }
+    }
+
+    function clearParamSafely(param, now) {
+      if (typeof param.cancelAndHoldAtTime === "function") {
+        param.cancelAndHoldAtTime(now);
+      } else {
+        param.cancelScheduledValues(now);
+      }
+    }
+
+    function scheduleSineWaveGain(gainNode, startVal, peakVal, endVal, cycles, durationSec) {
+      if (!rawCtx) return;
+      const now = rawCtx.currentTime;
+      const param = gainNode.gain;
+      const safeStart = Math.max(0.0001, startVal);
+
+      clearParamSafely(param, now);
+      param.setValueAtTime(safeStart, now);
+
+      const steps = 32;
+      for (let i = 1; i <= steps; i++) {
+        const u = i / steps;
+        const wave = 0.5 - 0.5 * Math.cos(u * Math.PI * 2 * cycles);
+        const baseline = safeStart + (endVal - safeStart) * u;
+        const val = Math.max(0.0001, baseline + (peakVal - baseline) * wave);
+        param.linearRampToValueAtTime(val, now + u * durationSec);
+      }
+    }
+
+    function setSineFreqClean(oscNode, targetHz) {
+      if (!rawCtx) return;
+      const now = rawCtx.currentTime;
+      const param = oscNode.frequency;
+      clearParamSafely(param, now);
+      param.setValueAtTime(Math.max(20, targetHz), now);
+    }
+
+// --- INTRO OVERLAY UNLOCK (CLICK ANYWHERE) ---
+    const introGate = document.getElementById("intro-gate");
+    async function enterExperience() {
+      if (hasEntered) return;
+      hasEntered = true;
+      introGate.style.display = "none";
+      if (videoEl && videoEl.srcObject) {
+        videoEl.play().catch(() => {});
+      }
+      await setAudioState(true);
+    }
+
+    introGate.addEventListener("click", enterExperience);
+    introGate.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        enterExperience();
+      }
+    });
+
+    // --- MENU BAR & MODAL CONTROLS ---
+    const topBar = document.getElementById("top-bar");
+    const bottomBar = document.getElementById("bottom-bar");
+    const infoModal = document.getElementById("info-modal");
+
+    document.getElementById("info-btn").addEventListener("click", () => {
+      infoModal.classList.add("open");
+    });
+
+    document.getElementById("info-close-btn").addEventListener("click", () => {
+      infoModal.classList.remove("open");
+    });
+
+    infoModal.addEventListener("click", (e) => {
+      if (e.target === infoModal) infoModal.classList.remove("open");
+    });
+
+    document.getElementById("audio-btn").addEventListener("click", async () => {
+      await setAudioState(!audioEnabled);
+    });
+
+    document.getElementById("traces-btn").addEventListener("click", () => {
+      tracesMode = !tracesMode;
+      const btn = document.getElementById("traces-btn");
+
+      activeStars = [];
+      poemQueue = [];
+      starCounter = 0;
+
+      if (tracesMode) {
+        btn.textContent = "traces: on";
+        btn.classList.add("active");
+        stepMetronomePulse();
+      } else {
+        btn.textContent = "traces: off";
+        btn.classList.remove("active");
+      }
+    });
+
+    // const fullscreenBtn = document.getElementById("fullscreen-btn");
+    // fullscreenBtn.addEventListener("click", async () => {
+    //   try {
+    //     if (!document.fullscreenElement) {
+    //       await document.documentElement.requestFullscreen();
+    //     } else {
+    //       await document.exitFullscreen();
+    //     }
+    //   } catch (err) {
+    //     console.warn("Fullscreen unavailable:", err);
+    //   }
+    // });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (document.fullscreenElement) {
+        fullscreenBtn.textContent = "exit fullscreen";
+        fullscreenBtn.classList.add("active");
+      } else {
+        fullscreenBtn.textContent = "fullscreen";
+        fullscreenBtn.classList.remove("active");
+      }
+    });
+
+    function setGuiHidden(hidden) {
+      guiHidden = hidden;
+      topBar.style.display = hidden ? "none" : "flex";
+      bottomBar.style.display = hidden ? "none" : "flex";
+      if (hidden) {
+        infoModal.classList.remove("open");
+      }
+    }
+
+    document.getElementById("hide-gui-btn").addEventListener("click", () => {
+      setGuiHidden(true);
+    });
+
+    // --- CLICK-TO-BURY FORM CONTROLS ---
+    const offeringForm = document.getElementById("offering-form");
+    const offeringInput = document.getElementById("offering-input");
+    const offeringCancel = document.getElementById("offering-cancel");
+
+    function openOfferingBoxAt(spot) {
+      selectedDarkSpot = { ...spot };
+      const sx = spot.nx * width;
+      const sy = spot.ny * height;
+
+      const boxW = 270;
+      const boxH = 30;
+      const left = constrain(sx + 16, 12, Math.max(12, width - boxW - 12));
+      const top = constrain(sy - 14, 34, Math.max(34, height - boxH - 34));
+
+      offeringForm.style.left = `${Math.round(left)}px`;
+      offeringForm.style.top = `${Math.round(top)}px`;
+      offeringForm.style.display = "flex";
+      offeringInput.value = "";
+      setTimeout(() => offeringInput.focus(), 10);
+    }
+
+    function closeOfferingBox() {
+      selectedDarkSpot = null;
+      offeringForm.style.display = "none";
+      offeringInput.value = "";
+    }
+
+    offeringCancel.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeOfferingBox();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (selectedDarkSpot) closeOfferingBox();
+        if (infoModal.classList.contains("open")) infoModal.classList.remove("open");
+        if (guiHidden) setGuiHidden(false);
+      }
+    });
+
+    offeringForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const val = offeringInput.value.trim();
+      if (!val || !selectedDarkSpot) return;
+
+      const anchor = { nx: selectedDarkSpot.nx, ny: selectedDarkSpot.ny };
+
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        pendingLocalAnchors.push(anchor);
+        socket.send(JSON.stringify({
+          type: "offering",
+          text: val,
+          anchor: { x: anchor.nx, y: anchor.ny }
+        }));
+      } else {
+        const fallbackWords = val.toLowerCase().split(/\s+/).reverse();
+        handleBuriedBroadcast({
+          words: fallbackWords,
+          mood: "neutral",
+          intensity: 0.6,
+          anchor: { x: anchor.nx, y: anchor.ny }
+        });
+      }
+
+      closeOfferingBox();
+    });
+
+    const OFFERING_PLACEHOLDERS = [
+      "take it to your grave...",
+      "i want to remember...",
+      "i want to forget...",
+      "can you keep it..?",
+      // "memento mori...",
+      // "let me hold it...",
+      // "bury it in the soil...",
+      // "consider the end...",
+      // "beneath the soil...",
+    ];
+    let lastPlaceholderIdx = -1;
+
+    function openOfferingBoxAt(spot) {
+      selectedDarkSpot = { ...spot };
+      const sx = spot.nx * width;
+      const sy = spot.ny * height;
+
+      const boxW = 270;
+      const boxH = 30;
+      const left = constrain(sx + 16, 12, Math.max(12, width - boxW - 12));
+      const top = constrain(sy - 14, 34, Math.max(34, height - boxH - 56));
+
+      let idx = Math.floor(Math.random() * OFFERING_PLACEHOLDERS.length);
+      if (idx === lastPlaceholderIdx && OFFERING_PLACEHOLDERS.length > 1) {
+        idx = (idx + 1) % OFFERING_PLACEHOLDERS.length;
+      }
+      lastPlaceholderIdx = idx;
+      offeringInput.placeholder = OFFERING_PLACEHOLDERS[idx];
+
+      offeringForm.style.left = `${Math.round(left)}px`;
+      offeringForm.style.top = `${Math.round(top)}px`;
+      offeringForm.style.display = "flex";
+      offeringInput.value = "";
+      setTimeout(() => offeringInput.focus(), 10);
+    }
+
+    function handleBuriedBroadcast(data) {
+      const words = Array.isArray(data.words) ? data.words : [];
+      const mood = data.mood || "neutral";
+      const intensity = Number(data.intensity) || 0.6;
+
+      let anchor = null;
+      if (data.anchor && typeof data.anchor.x === "number" && typeof data.anchor.y === "number") {
+        anchor = { nx: data.anchor.x, ny: data.anchor.y };
+        if (pendingLocalAnchors.length > 0) pendingLocalAnchors.shift();
+      } else if (pendingLocalAnchors.length > 0) {
+        anchor = pendingLocalAnchors.shift();
+      }
+
+      if (words.length > 0) {
+        burialArchive.push(words);
+        if (burialArchive.length > 200) burialArchive.shift();
+      }
+
+      const wasEmpty = burialQueue.length === 0;
+      const totalWords = Math.max(1, words.length);
+      words.forEach((word, idx) => {
+        burialQueue.push({
+          word,
+          mood,
+          intensity,
+          stepIndex: idx,
+          totalWords,
+          anchor
+        });
+      });
+
+      if (wasEmpty && burialQueue.length > 0) {
+        stepMetronomePulse();
+      }
+    }
+
+function refillPoemQueueIfNeeded() {
+  if (poemQueue.length > 0 || burialArchive.length === 0) return;
+  const allWords = burialArchive.flat();
+  const randomWord = allWords[Math.floor(Math.random() * allWords.length)];
+  poemQueue = [randomWord];
+}
+
+    // --- SET METRONOME PULSE ---
+    function stepMetronomePulse() {
+      if (burialQueue.length > 0) {
+        const item = burialQueue.shift();
+        const isFirstWord = item.stepIndex === 0;
+        const isLastWord = item.stepIndex === item.totalWords - 1;
+        const progress = item.totalWords > 1
+          ? item.stepIndex / (item.totalWords - 1)
+          : 1.0;
+
+        burialModulating = true;
+        spawnWordStar(item.word, item.mood, item.anchor, item.stepIndex);
+
+        const beatSec = (METRONOME_MS / 1000) * 0.96;
+
+        if (!audioReady || nativeSineVoices.length < 4) return;
+
+        if (item.mood === "sad") {
+          const freqs = [87.31, 130.81, 207.65, 261.63];
+          const peaks = [0.16, 0.14, 0.085, 0.055];
+          nativeSineVoices.forEach((v, i) => {
+            setSineFreqClean(v.osc, freqs[i]);
+            const cur = isFirstWord ? 0.0001 : v.gain.gain.value;
+            const end = isLastWord ? 0.0001 : peaks[i] * 0.4;
+            scheduleSineWaveGain(v.gain, cur, peaks[i], end, 1.0, beatSec);
+          });
+          musicState.textureLabel = "LOW MINOR SINE WAVES (SAD)";
+        } else if (item.mood === "angry") {
+          const accel = Math.pow(progress, 1.2);
+          const freqs = [87.31, 130.81, 174.61, 185.00];
+          const peaks = [
+            0.16 + accel * 0.11,
+            0.14 + accel * 0.10,
+            0.09 + accel * 0.09,
+            0.05 + accel * 0.08
+          ];
+          const waveCycles = 1.0 + Math.round(accel * 2.0);
+          nativeSineVoices.forEach((v, i) => {
+            setSineFreqClean(v.osc, freqs[i]);
+            const cur = isFirstWord ? 0.0001 : v.gain.gain.value;
+            const end = isLastWord ? 0.0001 : peaks[i] * 0.45;
+            scheduleSineWaveGain(v.gain, cur, peaks[i], end, waveCycles, beatSec);
+          });
+          musicState.textureLabel = progress < 0.4 ? "SLOW SINE BUILD (ANGRY)" : "RAPID SINE WAVES (ANGRY)";
+        } else if (item.mood === "happy") {
+          const freqs = [349.23, 523.25, 783.99, 880.00];
+          const peaks = [0.055, 0.042, 0.028, 0.018];
+          nativeSineVoices.forEach((v, i) => {
+            setSineFreqClean(v.osc, freqs[i]);
+            const cur = isFirstWord ? 0.0001 : v.gain.gain.value;
+            const holdEnd = isLastWord ? 0.0001 : peaks[i] * 0.85;
+            scheduleSineWaveGain(v.gain, cur, peaks[i], holdEnd, 1.0, beatSec);
+          });
+          musicState.textureLabel = "HIGH SUSTAINED SINE (HAPPY)";
+        } else {
+          const freqs = [174.61, 261.63, 392.00, 523.25];
+          const peaks = [0.11, 0.085, 0.045, 0.015];
+          nativeSineVoices.forEach((v, i) => {
+            setSineFreqClean(v.osc, freqs[i]);
+            const cur = isFirstWord ? 0.0001 : v.gain.gain.value;
+            scheduleSineWaveGain(v.gain, cur, peaks[i], 0.0001, 1.0, beatSec * 0.88);
+          });
+          musicState.textureLabel = "MID-WAVE SINE (NEUTRAL)";
+        }
+        return;
+      }
+
+      if (burialModulating) {
+        burialModulating = false;
+        if (audioReady && rawCtx) {
+          const now = rawCtx.currentTime;
+          nativeSineVoices.forEach((v) => {
+            clearParamSafely(v.gain.gain, now);
+            v.gain.gain.setValueAtTime(Math.max(0.0001, v.gain.gain.value), now);
+            v.gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+          });
+        }
+      }
+
+      musicState.textureLabel = tracesMode ? "TRACES ARCHIVE (SENSOR)" : "IDLE SINE (SENSOR)";
+
+      if (tracesMode) {
+        refillPoemQueueIfNeeded();
+        if (poemQueue.length > 0) {
+          spawnWordStar(poemQueue.shift(), "neutral");
+        }
+      }
+    }
+
+    // --- FULLSCREEN COVER CROP & DARK-SPOT TARGETING ---
+    function getVideoCoverRect() {
+      const srcW = (videoEl && videoEl.videoWidth) ? videoEl.videoWidth : 640;
+      const srcH = (videoEl && videoEl.videoHeight) ? videoEl.videoHeight : 480;
+      const srcAspect = srcW / srcH;
+      const dstAspect = width / height;
+      let drawW, drawH, drawX, drawY;
+
+      if (dstAspect > srcAspect) {
+        drawW = width;
+        drawH = width / srcAspect;
+        drawX = 0;
+        drawY = (height - drawH) * 0.5;
+      } else {
+        drawH = height;
+        drawW = height * srcAspect;
+        drawX = (width - drawW) * 0.5;
+        drawY = 0;
+      }
+      return { drawX, drawY, drawW, drawH };
+    }
+
+function getPixelDarkness(nx, ny) {
+      if (!frameBuffer || !frameBuffer.pixels || frameBuffer.pixels.length === 0) return 0;
+      const px = constrain(Math.floor(nx * frameBuffer.width), 0, frameBuffer.width - 1);
+      const py = constrain(Math.floor(ny * frameBuffer.height), 0, frameBuffer.height - 1);
+      const idx = (py * frameBuffer.width + px) * 4;
+      const r = frameBuffer.pixels[idx] / 255;
+      const g = frameBuffer.pixels[idx + 1] / 255;
+      const b = frameBuffer.pixels[idx + 2] / 255;
+
+      // Yellow has high R and high G; brown drops sharply in G and overall luma
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const warmLight = Math.max(r, g);
+      const yellowPenalty = Math.max(0, (r + g) * 0.5 - 0.45) * 0.6;
+
+      const darkness = (1.0 - (0.65 * luma + 0.35 * warmLight)) - yellowPenalty;
+      return constrain(darkness, 0, 1);
+    }
+
+    function getNeighborhoodDarkness(nx, ny) {
+      // Tighter 4px sample radius so small brown spots still register cleanly
+      const dx = 4 / Math.max(1, width);
+      const dy = 4 / Math.max(1, height);
+      let sum = 0;
+      let count = 0;
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oy = -1; oy <= 1; oy++) {
+          sum += getPixelDarkness(constrain(nx + ox * dx, 0.01, 0.99), constrain(ny + oy * dy, 0.01, 0.99));
+          count++;
+        }
+      }
+      return sum / count;
+    }
+
+    function isHudZone(nx, ny) {
+      if (guiHidden) return false;
+      const py = ny * height;
+      if (py < 30 || py > height - 30) return true;
+      return false;
+    }
+
+    function spawnWordStar(word, mood = "neutral", preferredAnchor = null, stepIndex = 0) {
+      starCounter++;
+
+      const hasVideo = videoEl && videoEl.readyState >= 2 && frameBuffer;
+      if (hasVideo) frameBuffer.loadPixels();
+
+      let bestPos = { x: 0.5, y: 0.5 };
+
+      if (preferredAnchor && stepIndex === 0) {
+        bestPos = {
+          x: constrain(preferredAnchor.nx, 0.05, 0.95),
+          y: constrain(preferredAnchor.ny, 0.07, 0.93)
+        };
+      } else {
+        let bestScore = -999;
+
+        for (let i = 0; i < 90; i++) {
+          let rx, ry;
+          if (preferredAnchor && i < 65) {
+            const spread = 0.03 + stepIndex * 0.018;
+            const theta = Math.random() * Math.PI * 2;
+            const rad = Math.random() * spread;
+            rx = constrain(preferredAnchor.nx + Math.cos(theta) * rad, 0.05, 0.95);
+            ry = constrain(preferredAnchor.ny + Math.sin(theta) * rad, 0.07, 0.93);
+          } else {
+            rx = 0.06 + Math.random() * 0.88;
+            ry = 0.08 + Math.random() * 0.84;
+          }
+
+          if (isHudZone(rx, ry)) continue;
+
+          const darkness = hasVideo ? getPixelDarkness(rx, ry) : 0.5;
+
+          let clusterBonus = 0;
+          let overlapPenalty = 0;
+          for (const s of activeStars) {
+            const d = Math.hypot(rx - s.x, (ry - s.y) * 1.2);
+            if (d < 0.025) overlapPenalty += 1.5;
+            else if (d < 0.14) clusterBonus += 0.22;
+          }
+
+          const anchorBias = preferredAnchor
+            ? Math.max(0, 1.4 - Math.hypot(rx - preferredAnchor.nx, ry - preferredAnchor.ny) * 8.0)
+            : 0;
+
+          const score = darkness * 3.2 + clusterBonus + anchorBias - overlapPenalty + Math.random() * 0.12;
+          if (score > bestScore) {
+            bestScore = score;
+            bestPos = { x: rx, y: ry };
+          }
+        }
+      }
+
+      activeStars.push({
+        x: bestPos.x,
+        y: bestPos.y,
+        word,
+        mood,
+        bornAt: millis(),
+        lifespanMs: STAR_LIFESPAN_MS,
+        angle: Math.random() * Math.PI * 2,
+        phase: Math.random() * Math.PI * 2,
+        wriggleSpeed: 0.016 + Math.random() * 0.014,
+        renderSx: bestPos.x * width,
+        renderSy: bestPos.y * height
+      });
+
+      if (activeStars.length > 18) activeStars.shift();
+    }
+
+    function erodeText(str, entropy) {
+      if (!str || entropy <= 0.05) return str;
+      return str.split("").map((ch, idx) => {
+        const hash = Math.abs(Math.sin((idx + 1) * 19.31));
+        if (hash < entropy * 0.55) {
+          return /[aeiou]/i.test(ch) ? "·" : " ";
+        }
+        return ch;
+      }).join("");
+    }
+
+    // --- TIME-ELAPSED ENTROPY & DD:HH:MM:SS CLOCK ---
+    function updateTimeEntropy() {
+      const elapsedMs = Math.max(0, Date.now() - startTimestamp) + timeOffsetHours * 3600000;
+      const totalSecs = Math.floor(elapsedMs / 1000);
+      const days = Math.floor(totalSecs / 86400);
+      const hours = Math.floor((totalSecs % 86400) / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+
+      const formattedClock = `time elapsed: ${String(days).padStart(2, "0")}:${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      musicState.elapsedLabel = formattedClock;
+      const clockEl = document.getElementById("elapsed-clock");
+      if (clockEl) clockEl.textContent = formattedClock;
+
+      const entropy = Math.min(1.0, (elapsedMs / 3600000) / TOTAL_DECAY_HOURS);
+      musicState.entropyPct = Math.round(entropy * 100);
+
+      const targetBits = Math.max(4.0, 16 - entropy * 12.0);
+      const targetReverb = 0.25 + entropy * 0.60;
+      const dissonanceProb = 0.10 + entropy * 0.70;
+
+      musicState.bitDepth = Number(targetBits.toFixed(1));
+      musicState.reverbPct = Math.round(targetReverb * 100);
+      musicState.dissonancePct = Math.round(dissonanceProb * 100);
+
+      if (!audioReady) return entropy;
+      bitCrusher.bits.rampTo(targetBits, 1.0);
+      reverb.wet.rampTo(targetReverb, 1.5);
+      delay.feedback.rampTo(0.28 + entropy * 0.45, 1.0);
+
+      return entropy;
+    }
+
+    function updateSensorBarDOM() {
+      const dT = base.temp !== null && sensors.temp !== "--"
+        ? ` (${(sensors.temp - base.temp >= 0 ? "+" : "") + (sensors.temp - base.temp).toFixed(1)})`
+        : "";
+      const dH = base.rh !== null && sensors.rh !== "--"
+        ? ` (${(sensors.rh - base.rh >= 0 ? "+" : "") + (sensors.rh - base.rh).toFixed(1)})`
+        : "";
+
+      // document.getElementById("stat-ws").textContent = `status: ${wsStatus}`;
+      document.getElementById("stat-ws").textContent = `stats:`;
+      document.getElementById("stat-tvoc").textContent = `tvoc: ${sensors.tvoc} ppb`;
+      document.getElementById("stat-eco2").textContent = `eco2: ${sensors.eco2} ppm`;
+      document.getElementById("stat-temp").textContent = `temp: ${sensors.temp} °C`;
+      document.getElementById("stat-rh").textContent = `rh: ${sensors.rh} %`;
+      document.getElementById("stat-press").textContent = `press: ${sensors.press} hpa`;
+      document.getElementById("stat-bio").textContent = `biocell: ${sensors.bioMv} mv`;
+    }
+
+    // --- LIVE SENSOR SONIFICATION ---
+    function updateMusicFromSensors(s) {
+      updateSensorBarDOM();
+      if (s.tvoc === "--" || s.bioMv === "--") return;
+
+      const entropy = updateTimeEntropy() ?? (musicState.entropyPct / 100);
+
+      const tvoc  = parseFloat(s.tvoc)  || 0;
+      const eco2  = parseFloat(s.eco2)  || 400;
+      const temp  = parseFloat(s.temp)  || 21.0;
+      const rh    = parseFloat(s.rh)    || 50.0;
+      const bioMv = parseFloat(s.bioMv) || 900;
+
+      if (base.tvoc === null) {
+        base = { tvoc, eco2, temp, rh, bioMv };
+        updateSensorBarDOM();
+      }
+
+      const dTemp  = temp - base.temp;
+      const dRh    = rh - base.rh;
+      const dTvoc  = tvoc - base.tvoc;
+      const dEco2  = eco2 - base.eco2;
+      const stepMv = Math.abs(bioMv - base.bioMv);
+      base.bioMv   = bioMv;
+
+      const tempCents = Math.max(-140, Math.min(140, dTemp * 200));
+      musicState.tempWarpCents = Math.round(tempCents);
+
+      const targetFilterHz = Math.round(Math.max(320, Math.min(3200, 1800 + dRh * 1200 - entropy * 900)));
+      const targetVibrato = Math.min(0.7, Math.abs(dTemp) * 0.65 + entropy * 0.35);
+
+      sensorBaseline.filterHz = targetFilterHz;
+      sensorBaseline.vibratoDepth = targetVibrato;
+      musicState.filterHz = targetFilterHz;
+
+      const targetDelaySec = Math.max(0.22, Math.min(0.95, 0.38 + (dEco2 / 100) * 0.35));
+      musicState.delayMs = Math.round(targetDelaySec * 1000);
+
+      if (audioReady) {
+        const now = Tone.now();
+        delay.delayTime.rampTo(targetDelaySec, 1.2);
+        breathLfo.frequency.rampTo(Math.max(0.06, Math.min(0.6, 0.14 + (dTvoc / 80) * 0.2)), 1.0);
+        filter.frequency.rampTo(targetFilterHz, 0.8);
+        tapeVibrato.depth.rampTo(targetVibrato, 1.0);
+
+        padVoices.forEach((osc, i) => {
+          const memorySlip = Math.sin(now * 0.28 + i * 1.9) * (entropy * 75);
+          osc.detune.rampTo(tempCents + memorySlip, 1.0);
+
+          const voiceAlive = Math.sin(now * 0.18 + i * 2.3) > (-0.85 + entropy * 0.95);
+          padGains[i].gain.rampTo(voiceAlive ? (0.055 - entropy * 0.02) : 0.004, 1.5);
+        });
+      }
+
+      if (stepMv >= 0.08) {
+        const dissonanceProb = musicState.dissonancePct / 100;
+        const useDissonant = Math.abs(Math.sin(bioMv * 13.37)) < dissonanceProb;
+        const pool = useDissonant ? SENSOR_SCALES.dissonant : SENSOR_SCALES.neutral;
+
+        const idx = Math.floor(Math.abs(bioMv * 10)) % pool.length;
+        const note = pool[idx];
+        const microDetune = tempCents * 0.5 + ((bioMv % 1) - 0.5) * (15 + entropy * 60);
+        const velocity = Math.min(0.55, Math.max(0.16, stepMv / 2.5));
+        const holdTime = 1.2 + entropy * 2.4;
+
+        if (audioReady && audioEnabled) {
+          bellVoice.set({ detune: microDetune });
+          bellVoice.triggerAttackRelease(note, holdTime, Tone.now(), velocity);
+        }
+
+        musicState.lastNote = `${note} (${microDetune >= 0 ? "+" : ""}${Math.round(microDetune)}c)`;
+        musicState.isDissonant = useDissonant;
+        musicState.lastEvent = `BIOCELL VOICE: ${note} (Δ${stepMv.toFixed(2)} mV)`;
+      }
+    }
+
+    // --- WEBSOCKET STREAM ---
+    async function handleIncomingPayload(rawData) {
+      try {
+        const data = JSON.parse(rawData);
+
+        if (data.type === "broadcaster-ready") {
+          requestWebRTCStream();
+          return;
+        }
+
+        if (data.type === "webrtc-offer") {
+          await handleWebRTCOffer(data);
+          return;
+        }
+
+        if (data.type === "webrtc-ice") {
+          await handleWebRTCIce(data);
+          return;
+        }
+
+        if (data.type === "initialState") {
+          if (Array.isArray(data.archive) && data.archive.length > 0) {
+            burialArchive = data.archive;
+          }
+          if (data.state && data.state.type === "sensorData" && data.state.bioMv) {
+            sensors = { ...sensors, ...data.state };
+            updateMusicFromSensors(sensors);
+          }
+          if (data.broadcasterOnline) {
+            requestWebRTCStream();
+          }
+          return;
+        }
+
+        if (data.type === "buriedBroadcast") {
+          handleBuriedBroadcast(data);
+          return;
+        }
+
+        if (data.type === "sensorData") {
+          sensors = {
+            tvoc: data.tvoc ?? "--",
+            eco2: data.eco2 ?? "--",
+            temp: data.temp ?? "--",
+            rh: data.rh ?? "--",
+            press: data.press ?? "--",
+            bioMv: data.bioMv ?? "--"
+          };
+          updateMusicFromSensors(sensors);
+        }
+      } catch (err) {
+        console.error("Sensor JSON error:", err);
+      }
+    }
+
+    function connectSensorStream() {
+      const isLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const primaryUrl = isLocal
+        ? `ws://${window.location.host}`
+        : `${protocol}//${window.location.host}`;
+
+      socket = new WebSocket(primaryUrl);
+
+      socket.onopen = () => {
+        wsStatus = "live";
+        updateSensorBarDOM();
+        requestWebRTCStream();
+      };
+
+      socket.onmessage = (event) => handleIncomingPayload(event.data);
+
+      socket.onclose = () => {
+        wsStatus = "reconnecting";
+        updateSensorBarDOM();
+        closePeerConnection();
+        setTimeout(connectSensorStream, 3000);
+      };
+
+      socket.onerror = () => {
+        wsStatus = "error";
+        updateSensorBarDOM();
+      };
+
+      if (isLocal && !remoteSensorSocket) {
+        remoteSensorSocket = new WebSocket("wss://putre-fy.onrender.com");
+        remoteSensorSocket.onmessage = (event) => {
+          try {
+            const parsed = JSON.parse(event.data);
+            if (parsed.type === "sensorData" || (parsed.type === "initialState" && parsed.state)) {
+              handleIncomingPayload(event.data);
+            }
+          } catch (_) {}
+        };
+        remoteSensorSocket.onclose = () => {
+          remoteSensorSocket = null;
+        };
+      }
+    }
+
+    // --- P5.JS SETUP & DRAW ---
+    function setup() {
+      const cnv = createCanvas(windowWidth, windowHeight);
+      pixelDensity(1);
+      textFont("Verdana");
+
+      videoEl = document.getElementById("webrtc-cam");
+
+      cnv.mousePressed(() => {
+        if (!hasEntered || infoModal.classList.contains("open")) return;
+        if (hoveredDarkSpot) {
+          openOfferingBoxAt(hoveredDarkSpot);
+        } else if (selectedDarkSpot) {
+          closeOfferingBox();
+        }
+      });
+
+      initRiso();
+      connectSensorStream();
+      updateTimeEntropy();
+      setInterval(updateTimeEntropy, 1000);
+      setInterval(stepMetronomePulse, METRONOME_MS);
+    }
+
+    function initRiso() {
+      Riso.channels = [];
+      brownLayer = new Riso('brown');
+       whiteLayer = new Riso('white');
+
+      frameBuffer = createGraphics(width, height);
+      frameBuffer.pixelDensity(1);
+    }
+
+    function windowResized() {
+      resizeCanvas(windowWidth, windowHeight);
+      initRiso();
+    }
+
+    function draw() {
+      const nowMs = millis();
+      const shouldStepTraces = (nowMs - lastTraceStepMs) >= TRACE_STEP_MS;
+      if (shouldStepTraces) {
+        lastTraceStepMs = nowMs;
+      }
+
+      // Soft warm-neutral base so the bright white Riso layer shows behind washed-out background areas
+      background(240, 240, 240);
+      clearRiso();
+
+      if (videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+        const { drawX, drawY, drawW, drawH } = getVideoCoverRect();
+        frameBuffer.drawingContext.drawImage(videoEl, drawX, drawY, drawW, drawH);
+        frameBuffer.loadPixels();
+
+                push();
+        blendMode(MULTIPLY);
+        image(frameBuffer, 0, 0, width, height);
+        pop();
+
+      
+
+         
+
+        // 1. Bright p5.riso white layer behind the main video layer
+
+        // 1. Draw the normal colored webcam feed
+image(frameBuffer, 0, 0, width, height);
+
+// 2. Invert a copy so bright areas become dark and get stamped with white Riso ink
+const lightMask = frameBuffer.get();
+lightMask.filter(INVERT);
+
+whiteLayer.fill(255); // White ink opacity (0-255)
+whiteLayer.image(ditherImage(lightMask, 'bayer', 80), 0, 0);
+image(whiteLayer, 0, 0, width, height);
+
+// 3. Optional brown Riso accent strictly on the deepest dark spots
+brownLayer.fill(255);
+brownLayer.image(ditherImage(frameBuffer, 'bayer', 35), 0, 0);
+image(brownLayer, 0, 0, width, height);
+
+
+
+        // brownLayer.fill(255);
+        //    const y = extractCMYKChannel(frameBuffer, 'yellow');
+         
+        // whiteLayer.image(ditherImage(y, 'bayer'), 0, 0);
+        // brownLayer.image(ditherImage(frameBuffer, 'bayer', 35), 0, 0);
+        // image(brownLayer, 0, 0, width, height);
+
+        // 2. Main colored webcam feed composited via MULTIPLY so bright background washes into the Riso layer while foreground stays crisp
+        // push();
+        // blendMode(MULTIPLY);
+        // image(frameBuffer, 0, 0, width, height);
+        // pop();
+
+        // 3. Clean, bright low-opacity white veil on top of everything
+        push();
+        noStroke();
+        fill(255, 255, 255, 90);
+        rect(0, 0, width, height);
+        pop();
+      }
+
+      updateDarkSpotHover();
+      drawFadingConstellation(shouldStepTraces);
+      drawPlusCrosshairs();
+    }
+
+    function updateDarkSpotHover() {
+      const hasVideo = videoEl && videoEl.readyState >= 2 && frameBuffer;
+      if (!hasVideo || !hasEntered || infoModal.classList.contains("open") || mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) {
+        hoveredDarkSpot = null;
+        document.body.style.cursor = "default";
+        return;
+      }
+
+      const nx = constrain(mouseX / width, 0, 1);
+      const ny = constrain(mouseY / height, 0, 1);
+
+      if (isHudZone(nx, ny)) {
+        hoveredDarkSpot = null;
+        document.body.style.cursor = "default";
+        return;
+      }
+
+      const darkness = getNeighborhoodDarkness(nx, ny);
+      if (darkness >= DARKSPOT_THRESHOLD) {
+        hoveredDarkSpot = { nx, ny, darkness };
+        document.body.style.cursor = "pointer";
+      } else {
+        hoveredDarkSpot = null;
+        document.body.style.cursor = "default";
+      }
+    }
+
+    function drawSinglePlus(spot, isLocked) {
+      const sx = spot.nx * width;
+      const sy = spot.ny * height;
+      const arm = isLocked ? 9 : 7;
+
+      push();
+      strokeCap(SQUARE);
+
+      stroke(255, 255, 255, 235);
+      strokeWeight(3);
+      line(sx - arm, sy, sx + arm, sy);
+      line(sx, sy - arm, sx, sy + arm);
+
+      stroke(isLocked ? color(242, 56, 115) : color(0, 0, 0));
+      strokeWeight(1.5);
+      line(sx - arm + 0.5, sy, sx + arm - 0.5, sy);
+      line(sx, sy - arm + 0.5, sx, sy + arm - 0.5);
+      pop();
+    }
+
+    function drawPlusCrosshairs() {
+      if (hoveredDarkSpot && (!selectedDarkSpot ||
+          Math.hypot(hoveredDarkSpot.nx - selectedDarkSpot.nx, hoveredDarkSpot.ny - selectedDarkSpot.ny) > 0.03)) {
+        drawSinglePlus(hoveredDarkSpot, false);
+      }
+      if (selectedDarkSpot) {
+        drawSinglePlus(selectedDarkSpot, true);
+      }
+    }
+
+    function drawFadingConstellation(stepMotion) {
+      push();
+      textFont("Verdana");
+      const nowMs = millis();
+      const entropy = musicState.entropyPct / 100;
+      const hasVideo = videoEl && videoEl.readyState >= 2 && frameBuffer;
+
+      activeStars = activeStars.filter((s) => nowMs - s.bornAt < s.lifespanMs);
+
+      const dots = activeStars.map((s) => {
+        const age = nowMs - s.bornAt;
+        const t = age / s.lifespanMs;
+        const fadeIn = constrain(age / 260, 0, 1);
+        const fadeOut = pow(1 - t, 2.0);
+
+        if (stepMotion) {
+          const osc = nowMs * s.wriggleSpeed + s.phase;
+          s.angle += Math.sin(osc * 0.7) * 0.035 + (Math.random() - 0.5) * 0.14;
+
+          if (hasVideo && Math.random() < 0.35) {
+            const probeAngle = s.angle + (Math.random() - 0.5) * 1.4;
+            const step = 0.004;
+            const candX = constrain(s.x + Math.cos(probeAngle) * step, 0.05, 0.95);
+            const candY = constrain(s.y + Math.sin(probeAngle) * step, 0.07, 0.93);
+            if (!isHudZone(candX, candY) && getPixelDarkness(candX, candY) >= getPixelDarkness(s.x, s.y) - 0.05) {
+              s.x = candX;
+              s.y = candY;
+            }
+          }
+
+          const jitterX = Math.cos(osc * 2.3) * 1.6 + (Math.random() - 0.5) * 1.4;
+          const jitterY = Math.sin(osc * 2.7) * 1.6 + (Math.random() - 0.5) * 1.4;
+          s.renderSx = s.x * width + jitterX;
+          s.renderSy = s.y * height + jitterY;
+        }
+
+        return {
+          ...s,
+          alpha: fadeIn * fadeOut,
+          sx: s.renderSx ?? (s.x * width),
+          sy: s.renderSy ?? (s.y * height)
+        };
+      });
+
+      if (dots.length > 1) {
+        for (let i = 0; i < dots.length - 1; i++) {
+          const a = dots[i];
+          const b = dots[i + 1];
+          const distPx = Math.hypot(b.sx - a.sx, b.sy - a.sy);
+          if (distPx > width * 0.42) continue;
+
+          const lineAlpha = min(a.alpha, b.alpha);
+
+          stroke(255, 255, 255, lineAlpha * 180);
+          strokeWeight(2);
+          line(a.sx, a.sy, b.sx, b.sy);
+
+          stroke(0, 0, 0, lineAlpha * 165);
+          strokeWeight(1);
+          line(a.sx, a.sy, b.sx, b.sy);
+        }
+      }
+
+      dots.forEach((s) => {
+        noStroke();
+        fill(255, 255, 255, s.alpha * 220);
+        circle(s.sx, s.sy, 8);
+
+        fill(0, 0, 0, s.alpha * 220);
+        circle(s.sx, s.sy, 4.5);
+
+        const eroded = erodeText(s.word, entropy);
+        textSize(11);
+        textStyle(BOLD);
+        const tw = textWidth(eroded);
+
+        const lx = constrain(s.sx + 10, 12, width - tw - 16);
+        const ly = constrain(s.sy + 4, 34, height - 34);
+
+        fill(255, 255, 255, s.alpha * 235);
+        stroke(0, 0, 0, s.alpha * 235);
+        strokeWeight(1);
+        rect(lx - 4, ly - 10, tw + 8, 14);
+
+        noStroke();
+        fill(0, 0, 0, s.alpha * 255);
+        text(eroded, lx, ly);
+      });
+
+      pop();
+    }
+</script>
 </body>
 </html>

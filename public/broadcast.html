@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>purtre.fy // broadcaster</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 11px;
+    }
+    body {
+      margin: 24px;
+      background: #ffffff;
+      color: #000000;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    select, button {
+      background: #ffffff;
+      color: #000000;
+      border: 1px solid #000000;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #000000;
+      color: #ffffff;
+    }
+    video {
+      display: block;
+      width: 480px;
+      max-width: 100%;
+      border: 1px solid #000000;
+      background: #f5f5f5;
+    }
+  </style>
+</head>
+<body>
+  <p style="font-weight:bold; margin:0 0 12px 0;">purtre.fy // webcam broadcaster</p>
+  <div class="row">
+    <select id="cam-select"></select>
+    <button id="start-btn" type="button">start broadcast</button>
+    <span id="status">status: idle</span>
+  </div>
+  <p id="viewer-count" style="margin:0 0 12px 0;">active viewers: 0</p>
+  <video id="preview" autoplay playsinline muted></video>
+
+  <script>
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${protocol}//${window.location.host}`;
+    let ws = null;
+    const peers = new Map();
+    let localStream = null;
+    let isBroadcasting = false;
+
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    };
+
+    const statusEl = document.getElementById("status");
+    const viewerCountEl = document.getElementById("viewer-count");
+    const camSelect = document.getElementById("cam-select");
+
+    function updateViewerCount() {
+      viewerCountEl.textContent = `active viewers: ${peers.size}`;
+    }
+
+    function connectWS() {
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        statusEl.textContent = isBroadcasting ? "status: live (keep tab visible)" : "status: connected";
+        if (isBroadcasting && localStream) {
+          ws.send(JSON.stringify({ type: "broadcaster-ready" }));
+        }
+      };
+
+      ws.onmessage = async (event) => {
+        const msg = JSON.parse(event.data);
+
+        if (msg.type === "viewer-join" && localStream && msg.viewerId) {
+          const id = msg.viewerId;
+          if (peers.has(id)) {
+            peers.get(id).close();
+            peers.delete(id);
+          }
+
+          const pc = new RTCPeerConnection(RTC_CONFIG);
+          peers.set(id, pc);
+          updateViewerCount();
+
+          localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+
+          pc.onicecandidate = (ev) => {
+            if (ev.candidate && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                type: "webrtc-ice",
+                targetId: id,
+                candidate: ev.candidate
+              }));
+            }
+          };
+
+          pc.onconnectionstatechange = () => {
+            if (["failed", "closed", "disconnected"].includes(pc.connectionState)) {
+              peers.delete(id);
+              updateViewerCount();
+            }
+          };
+
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          ws.send(JSON.stringify({
+            type: "webrtc-offer",
+            targetId: id,
+            sdp: offer
+          }));
+        } else if (msg.type === "webrtc-answer" && peers.has(msg.viewerId)) {
+          await peers.get(msg.viewerId).setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        } else if (msg.type === "webrtc-ice" && peers.has(msg.viewerId) && msg.candidate) {
+          await peers.get(msg.viewerId).addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+        }
+      };
+
+      ws.onclose = () => {
+        statusEl.textContent = "status: reconnecting...";
+        setTimeout(connectWS, 3000);
+      };
+    }
+
+    async function loadCameras() {
+      const temp = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      temp.getTracks().forEach((t) => t.stop());
+
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter((d) => d.kind === "videoinput");
+      camSelect.innerHTML = "";
+      videoInputs.forEach((cam, idx) => {
+        const opt = document.createElement("option");
+        opt.value = cam.deviceId;
+        opt.textContent = cam.label || `camera ${idx + 1}`;
+        camSelect.appendChild(opt);
+      });
+    }
+
+    document.getElementById("start-btn").addEventListener("click", async () => {
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+      }
+      const deviceId = camSelect.value;
+      localStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          deviceId: deviceId ? { exact: deviceId } : undefined,
+          width: { ideal: 640 },
+          height: { ideal: 480 }
+        },
+        audio: false
+      });
+
+      document.getElementById("preview").srcObject = localStream;
+      isBroadcasting = true;
+      statusEl.textContent = "status: live (keep tab visible)";
+
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "broadcaster-ready" }));
+      }
+    });
+
+    // Keep Render WebSocket alive every 25s
+    setInterval(() => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "ping" }));
+      }
+    }, 25000);
+
+    loadCameras();
+    connectWS();
+  </script>
+</body>
+</html>

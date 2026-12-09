@@ -7,8 +7,16 @@ const bioValue = document.getElementById('bio-value');
 const statusDisplay = document.getElementById('status');
 
 // connect to WebSocket server
-const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-const ws = new WebSocket(`${protocol}//${window.location.host}`);
+// const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+// const ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+const isLocal = window.location.hostname === "localhost";
+const wsHost = isLocal ? "putre-fy.onrender.com" : window.location.host;
+const ws = new WebSocket(`wss://${wsHost}`);
+
+
+
+
 
 // const WS_URL = "wss://putre-fy.onrender.com";
 // const ws = new WebSocket(WS_URL);
