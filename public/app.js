@@ -10,6 +10,10 @@ const statusDisplay = document.getElementById('status');
 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const ws = new WebSocket(`${protocol}//${window.location.host}`);
 
+// const WS_URL = "wss://putre-fy.onrender.com";
+// const ws = new WebSocket(WS_URL);
+
+
 //show sensor data on html page
 function updateSensorUI(sensors) {
   if (!sensors) return;

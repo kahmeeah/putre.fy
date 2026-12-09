@@ -43,15 +43,10 @@ wss.on("connection", (ws) => {
     }
   });
 
-   ws.on('close', () => {
-    console.log('Client disconnected');
-    clients.delete(ws);
-  });
-
   ws.on('error', (error) => {
     console.error('WebSocket error:', error);
   });
-  
+
 });
 
 server.listen(PORT, () => {
